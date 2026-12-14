@@ -3,6 +3,27 @@ using UnityEngine;
 
 namespace MappingExtensions.HarmonyPatches
 {
+    // The game handles extra layers on its own, but not precise ones.
+    // Patched before the methods below that call it, in case it gets inlined in them.
+    [HarmonyPatch(typeof(StaticBeatmapObjectSpawnMovementData), nameof(StaticBeatmapObjectSpawnMovementData.LineYPosForLineLayer))]
+    internal static class StaticBeatmapObjectSpawnMovementDataLineYPosForLineLayerPatch
+    {
+        private static void Postfix(ref float __result, NoteLineLayer lineLayer)
+        {
+            if (!Plugin.active)
+            {
+                return;
+            }
+
+            const float delta = StaticBeatmapObjectSpawnMovementData.kNoteLinesDistance;
+            var layer = (int)lineLayer;
+            if (layer is >= 1000 or <= -1000)
+            {
+                __result = StaticBeatmapObjectSpawnMovementData.kBaseLinesYPos - delta + layer * delta / 1000;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(BeatmapObjectSpawnMovementData), nameof(BeatmapObjectSpawnMovementData.GetNoteOffset))]
     internal static class BeatmapObjectSpawnMovementDataGetNoteOffsetPatch
     {
@@ -72,29 +93,6 @@ namespace MappingExtensions.HarmonyPatches
             else if (layer is > 2 or < 0)
             {
                 __result = __instance._upperLinesHighestJumpPosY - delta + __instance._jumpOffsetYProvider.jumpOffsetY + layer * delta;
-            }
-        }
-    }
-
-    [HarmonyPatch(typeof(StaticBeatmapObjectSpawnMovementData), nameof(StaticBeatmapObjectSpawnMovementData.LineYPosForLineLayer))]
-    internal static class StaticBeatmapObjectSpawnMovementDataLineYPosForLineLayerPatch
-    {
-        private static void Postfix(ref float __result, NoteLineLayer lineLayer)
-        {
-            if (!Plugin.active)
-            {
-                return;
-            }
-
-            const float delta = StaticBeatmapObjectSpawnMovementData.kTopLinesYPos - StaticBeatmapObjectSpawnMovementData.kUpperLinesYPos;
-            var layer = (int)lineLayer;
-            if (layer is >= 1000 or <= -1000)
-            {
-                __result = StaticBeatmapObjectSpawnMovementData.kUpperLinesYPos - delta - delta + layer * delta / 1000;
-            }
-            else if (layer is > 2 or < 0)
-            {
-                __result = StaticBeatmapObjectSpawnMovementData.kUpperLinesYPos - delta + layer * delta;
             }
         }
     }

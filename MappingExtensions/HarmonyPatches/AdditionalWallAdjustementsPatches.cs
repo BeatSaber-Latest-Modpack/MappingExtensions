@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
-using SongCore.Utilities;
 
 namespace MappingExtensions.HarmonyPatches
 {
@@ -85,7 +84,7 @@ namespace MappingExtensions.HarmonyPatches
                     new CodeMatch(i => i.opcode == OpCodes.Callvirt && ((MethodBase)i.operand).Name == $"get_{nameof(ObstacleController.width)}"),
                     new CodeMatch(OpCodes.Conv_R4),
                     new CodeMatch())
-                .ThrowIfInvalid()
+                .ThrowIfInvalid("Couldn't find the obstacle width")
                 .Insert(Transpilers.EmitDelegate<Func<float, float>>(obstacleWidth =>
                 {
                     if (!Plugin.active || obstacleWidth is < 1000 and > -1000)
@@ -120,17 +119,15 @@ namespace MappingExtensions.HarmonyPatches
             switch (height)
             {
                 case <= -1000:
-                    obstacleHeight = (height + 2000) / 1000;
+                    obstacleHeight = (height + 2000) / 1000 * StaticBeatmapObjectSpawnMovementData.kNoteLinesDistance;
                     break;
                 case >= 1000:
-                    obstacleHeight = (height - 1000) / 1000;
+                    obstacleHeight = (height - 1000) / 1000 * StaticBeatmapObjectSpawnMovementData.kNoteLinesDistance;
                     break;
                 case > 2:
-                    obstacleHeight = height;
+                    obstacleHeight = height * StaticBeatmapObjectSpawnMovementData.kNoteLinesDistance;
                     break;
             }
-
-            obstacleHeight *= StaticBeatmapObjectSpawnMovementData.layerHeight;
 
             obstacleSpawnData = new ObstacleSpawnData(obstacleSpawnData.moveOffset, obstacleSpawnData.obstacleWidth, obstacleHeight);
         }

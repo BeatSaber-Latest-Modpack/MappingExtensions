@@ -4,29 +4,10 @@ using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
 using SongCore.UI;
-using SongCore.Utilities;
 using UnityEngine;
 
 namespace MappingExtensions.HarmonyPatches
 {
-    [HarmonyPatch(typeof(SliderMeshController), nameof(SliderMeshController.CutDirectionToControlPointPosition))]
-    internal static class SliderMeshControllerCutDirectionToControlPointPositionPatch
-    {
-        private static void Postfix(ref Vector3 __result, NoteCutDirection noteCutDirection)
-        {
-            if (!Plugin.active)
-            {
-                return;
-            }
-
-            var direction = (int)noteCutDirection;
-            if (direction is >= 1000 and <= 1360 or >= 2000 and <= 2360)
-            {
-                __result = noteCutDirection.Rotation() * Vector3.down;
-            }
-        }
-    }
-
     [HarmonyPatch(typeof(NoteCutDirectionExtensions), nameof(NoteCutDirectionExtensions.Direction))]
     internal static class NoteCutDirectionExtensionsDirectionPatch
     {
@@ -46,6 +27,7 @@ namespace MappingExtensions.HarmonyPatches
         }
     }
 
+    // Arcs (SliderMeshController.CutDirectionToControlPointPosition) use this angle as well.
     [HarmonyPatch(typeof(NoteCutDirectionExtensions), nameof(NoteCutDirectionExtensions.RotationAngle))]
     internal static class NoteCutDirectionExtensionsRotationAnglePatch
     {
@@ -78,7 +60,7 @@ namespace MappingExtensions.HarmonyPatches
                 .MatchEndForward(
                     new CodeMatch(OpCodes.Bne_Un),
                     new CodeMatch(OpCodes.Ldarg_0))
-                .ThrowIfInvalid()
+                .ThrowIfInvalid("Couldn't find the check for dot notes")
                 .CreateLabel(out var destination)
                 .MatchStartBackwards(new CodeMatch(OpCodes.Bne_Un))
                 .InsertAndAdvance(
@@ -132,7 +114,7 @@ namespace MappingExtensions.HarmonyPatches
     {
         private static void Postfix(ref int __result, int index)
         {
-            if (BS_Utils.Plugin.LevelData.IsSet && !BS_Utils.Plugin.LevelData.GameplayCoreSceneSetupData.beatmapKey.beatmapCharacteristic.requires360Movement)
+            if (BS_Utils.Plugin.LevelData.IsSet && !BS_Utils.Plugin.LevelData.GameplayCoreSceneSetupData.beatmapKey.characteristic.Requires360Movement())
             {
                 return;
             }

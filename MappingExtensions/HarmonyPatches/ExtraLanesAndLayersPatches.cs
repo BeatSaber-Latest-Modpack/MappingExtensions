@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
-using SongCore.Utilities;
 
 namespace MappingExtensions.HarmonyPatches
 {
@@ -43,6 +42,19 @@ namespace MappingExtensions.HarmonyPatches
         }
     }
 
+    // Only used by the obstacles of v4 beatmaps.
+    [HarmonyPatch(typeof(BeatmapTypeConverters), nameof(BeatmapTypeConverters.ConvertObstacleLineLayer))]
+    internal static class BeatmapTypeConvertersConvertObstacleLineLayerPatch
+    {
+        private static void Postfix(ref NoteLineLayer __result, int layer)
+        {
+            if (layer is > 4 or < 0)
+            {
+                __result = (NoteLineLayer)layer;
+            }
+        }
+    }
+
     [HarmonyPatch(typeof(BeatmapObjectsInTimeRowProcessor), nameof(BeatmapObjectsInTimeRowProcessor.HandleCurrentTimeSliceAllNotesAndSlidersDidFinishTimeSlice))]
     internal static class BeatmapObjectsInTimeRowProcessorHandleCurrentTimeSliceAllNotesAndSlidersDidFinishTimeSlicePatch
     {
@@ -54,7 +66,7 @@ namespace MappingExtensions.HarmonyPatches
                     new CodeMatch(OpCodes.Ldloc_S),
                     new CodeMatch(OpCodes.Callvirt),
                     new CodeMatch(OpCodes.Ldelem_Ref))
-                .ThrowIfInvalid()
+                .ThrowIfInvalid("Couldn't find the column lookup")
                 .Insert(
                     new CodeInstruction(OpCodes.Ldc_I4_0),
                     new CodeInstruction(OpCodes.Ldc_I4_3),
@@ -154,7 +166,7 @@ namespace MappingExtensions.HarmonyPatches
                     new CodeMatch(OpCodes.Ldelem),
                     new CodeMatch(OpCodes.Ldc_R4),
                     new CodeMatch(OpCodes.Call))
-                .ThrowIfInvalid()
+                .ThrowIfInvalid("Couldn't find the random rotation lookup")
                 .Insert(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Math), nameof(Math.Abs), new[] { typeof(int) })))
                 .InstructionEnumeration();
         }
